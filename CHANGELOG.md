@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.0 - 2026-12-08
+
+### Changed
+
+- The Snapshot website uses the latest design, icons and vectors releases.
+
 ## 1.12.0 - 2026-12-04
 
 ### Changed
