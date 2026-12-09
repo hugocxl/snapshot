@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.0 - 2026-12-09
+
+### Changed
+
+- The README links the Apple secrets script in the workflows repository.
+
 ## 1.13.0 - 2026-12-08
 
 ### Changed
