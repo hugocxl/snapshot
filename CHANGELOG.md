@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.0 - 2026-12-10
+
+### Changed
+
+- The website has a new look, in light and dark.
+
 ## 1.14.0 - 2026-12-09
 
 ### Changed

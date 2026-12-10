@@ -3,54 +3,125 @@
 <body class="ds" data-layout="plain">
 {{masthead}}
   <main>
-    <article class="ds-column ds-opening">
-      <section class="ds-hero">
-        <p class="ds-eyebrow">Snapshot</p>
-        <h1>Capture your screen with both Command keys and paste it into <span class="ds-accent">your tools.</span></h1>
+    <div class="ds-bento">
+      <section class="ds-tile" data-kind="hero" data-span="12">
+        <img src="icon.png" alt="" width="144" height="144">
+        <h1>Snapshot. <span class="ds-muted">Capture your screen with both Command keys and paste it into <span class="ds-accent">your tools.</span></span></h1>
         <p>A small, native screenshot utility for Mac that saves the display under your pointer as a full-resolution PNG and puts the file’s path on your clipboard.</p>
         <p class="ds-actions"><a class="ds-button" href="https://github.com/hugocxl/snapshot/releases">{{icon download}}Download for macOS</a><a class="ds-more" href="docs.html">Read the docs{{icon arrow-right}}</a></p>
+        <p><span class="ds-label">Version {{version}} · macOS 14 or later · Apple silicon and Intel</span></p>
       </section>
-      <ul class="ds-grid ds-wide" data-columns="3">
-        <li>
-          <span class="ds-label">Fig 0.1</span>
-          {{vector keyboard-shortcuts}}
-          <h3>Press both Command keys</h3>
-          <p>Left and right together, from any app, without switching windows.</p>
-        </li>
-        <li>
-          <span class="ds-label">Fig 0.2</span>
-          {{vector image-replacement}}
-          <h3>Capture the screen</h3>
-          <p>The display under your pointer, saved as a PNG at its native resolution.</p>
-        </li>
-        <li>
-          <span class="ds-label">Fig 0.3</span>
-          {{vector cli-tooling}}
-          <h3>Paste the path</h3>
-          <p>Into your terminal, a coding agent or any tool that accepts image paths.</p>
-        </li>
-      </ul>
-      <section class="ds-section" id="flow">
+
+      <section class="ds-section" id="how">
+        <h2>How it works</h2>
+        <p>One gesture, and the path of a fresh screenshot is on your clipboard. <span class="ds-muted">Show a coding agent what you see, share a UI bug with a terminal tool, or save a reference without breaking your flow.</span></p>
+      </section>
+
+      <section class="ds-tile" data-span="12" aria-label="Three steps">
+        <ul class="ds-points" data-columns="3">
+          <li>
+            {{vector keyboard-shortcuts}}
+            <h3>Press both Command keys</h3>
+            <p>Left and right together, from any app, without switching windows.</p>
+          </li>
+          <li>
+            {{vector image-replacement}}
+            <h3>Capture the screen</h3>
+            <p>The display under your pointer, saved as a PNG at its native resolution.</p>
+          </li>
+          <li>
+            {{vector cli-tooling}}
+            <h3>Paste the path</h3>
+            <p>Into your terminal, a coding agent or any tool that accepts image paths.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="ds-tile" data-span="7" id="flow">
+        <span class="ds-label">Menu bar</span>
         <h2>Stay in flow</h2>
-        <p>Capture from the menu bar or with both Command keys, and keep working where you are. <span class="ds-muted">Show a coding agent what you see, share a UI bug with a terminal tool, or save a reference without breaking your flow. A small preview confirms the shot without taking focus. Click it to open the PNG, or let it fade away.</span></p>
+        <p>Capture from the menu bar or with both Command keys, and keep working where you are. A small preview confirms the shot without taking focus. Click it to open the PNG, or let it fade away.</p>
+        <p class="ds-actions"><a class="ds-more" href="docs.html#preview">About the preview{{icon arrow-right}}</a></p>
       </section>
-      <section class="ds-section" id="captures">
+      <section class="ds-tile" data-span="5" data-tone="meadow" id="captures">
+        <span class="ds-label">Storage</span>
         <h2>Keep it or let it go</h2>
-        <p>Save captures to your Desktop to keep them, or to temporary storage that cleans up after 24 hours. <span class="ds-muted">Changing the destination leaves earlier captures where they are.</span></p>
+        <p>Save captures to your Desktop to keep them, or to temporary storage that cleans up after 24 hours.</p>
+        <ul class="ds-options">
+          <li><span>Desktop</span><span>Until you delete them</span></li>
+          <li><span>tmp</span><span>24 hours</span></li>
+        </ul>
+        <p class="ds-footnote">Changing the destination leaves earlier captures where they are.</p>
       </section>
+
       <section class="ds-section" id="privacy">
         <h2>Stays on your Mac</h2>
         <p>Screenshots never leave your Mac, and there is no account or upload service. <span class="ds-muted">Input Monitoring lets Snapshot recognize the two Command keys. It does not record your typing.</span></p>
       </section>
-      <section class="ds-section" id="native">
-        <h2>Made for macOS</h2>
-        <p>A native Swift and AppKit app that lives in the menu bar, with no Dock icon and no third-party runtime dependencies. <span class="ds-muted">Version {{version}} runs on macOS 14 or later, natively on Apple silicon and Intel. The preview respects Reduce Motion, and the shutter sound respects muted audio. The <a href="docs.html">docs</a> cover setup, storage and troubleshooting.</span></p>
+
+      <section class="ds-tile" data-span="12" data-tone="ink" aria-label="Details">
+        <ul class="ds-features">
+          <li>
+            {{icon keyboard}}
+            <h3>No accidents</h3>
+            <p>Command-C and other shortcuts cancel the gesture, so copying never takes a screenshot.</p>
+          </li>
+          <li>
+            {{icon monitor}}
+            <h3>Every Space</h3>
+            <p>It works the same in full-screen apps and on every Space.</p>
+          </li>
+          <li>
+            {{icon folder}}
+            <h3>Never overwrites</h3>
+            <p>Every file name has a timestamp and a unique identifier.</p>
+          </li>
+          <li>
+            {{icon image}}
+            <h3>A quiet preview</h3>
+            <p>Hover over it to keep it on screen, or use its close button to dismiss it.</p>
+          </li>
+        </ul>
       </section>
+
+      <section class="ds-tile" data-span="12" data-layout="split" id="native">
+        <div>
+          <span class="ds-label">Version {{version}}</span>
+          <h2>Made for macOS</h2>
+          <p>A native Swift and AppKit app that lives in the menu bar, with no Dock icon and no third-party runtime dependencies.</p>
+          <p class="ds-actions"><a class="ds-more" href="docs.html#build">Build from source{{icon arrow-right}}</a></p>
+        </div>
+        <ul class="ds-points">
+          <li>
+            <h3>macOS 14 or later</h3>
+            <p>Runs natively on Apple silicon and Intel.</p>
+          </li>
+          <li>
+            <h3>Respects Reduce Motion</h3>
+            <p>The preview fades in, without the flash or the flight.</p>
+          </li>
+          <li>
+            <h3>Respects muted audio</h3>
+            <p>The shutter sound follows your Mac’s volume and mute.</p>
+          </li>
+          <li>
+            <h3>Works with VoiceOver</h3>
+            <p>VoiceOver announces that the path was copied.</p>
+          </li>
+        </ul>
+      </section>
+
       <section class="ds-section" id="download">
-        <h2>Get Snapshot</h2>
-        <p>Download the universal ZIP from the <a href="https://github.com/hugocxl/snapshot/releases">Releases page</a>, move Snapshot to Applications and open it. <span class="ds-muted">Snapshot is free and open source under the MIT license, and the <a href="docs.html#permissions">docs</a> walk through its two permissions.</span></p>
+        <h2>Install</h2>
+        <p>Download the universal ZIP from the <a href="https://github.com/hugocxl/snapshot/releases">Releases page</a>, move Snapshot to Applications and open it. <span class="ds-muted">The <a href="docs.html#permissions">docs</a> walk through its two permissions, storage and troubleshooting.</span></p>
       </section>
-    </article>
+
+      <section class="ds-cta" id="get">
+        <img src="icon.png" alt="" width="152" height="152">
+        <h2>Get Snapshot. <span class="ds-muted">Free and open source under the MIT license.</span></h2>
+        <p class="ds-actions"><a class="ds-more" href="https://github.com/hugocxl/snapshot">Source code</a><a class="ds-button" href="https://github.com/hugocxl/snapshot/releases">{{icon download}}Download for macOS</a></p>
+      </section>
+    </div>
   </main>
 {{footer}}
 </body>

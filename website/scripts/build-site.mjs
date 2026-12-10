@@ -15,9 +15,17 @@ const escape = (text) =>
 const releases = [];
 for (const line of read("../CHANGELOG.md").split("\n")) {
   const heading = line.match(/^## (\d+\.\d+\.\d+) - (\d{4}-\d{2}-\d{2})$/);
-  if (heading) releases.push({ version: heading[1], date: heading[2], entries: [] });
-  else if (line.startsWith("- ")) releases.at(-1).entries.push(line.slice(2));
-  else if (/^ {2}\S/.test(line) && releases.at(-1)?.entries.length) releases.at(-1).entries.push(`${releases.at(-1).entries.pop()} ${line.trim()}`);
+  const group = line.match(/^### (\w+)$/);
+  const groups = releases.at(-1)?.groups;
+  if (heading) releases.push({ version: heading[1], date: heading[2], groups: [] });
+  else if (group && groups) groups.push({ name: group[1], entries: [] });
+  else if (line.startsWith("- ") && groups) {
+    if (!groups.length) groups.push({ name: "", entries: [] });
+    groups.at(-1).entries.push(line.slice(2));
+  } else if (/^ {2}\S/.test(line) && groups?.at(-1)?.entries.length) {
+    const entries = groups.at(-1).entries;
+    entries.push(`${entries.pop()} ${line.trim()}`);
+  }
 }
 if (!releases.length) throw new Error("CHANGELOG.md has no versions");
 
@@ -32,7 +40,9 @@ const changelog = [
   '      <ol class="ds-index">',
   ...releases.map(
     (release) =>
-      `        <li id="v${release.version}"><span class="ds-label"><time datetime="${release.date}">${day(release.date)}</time></span><div><h3>Version ${release.version}</h3><p>${release.entries.map(inline).join(" ")}</p></div></li>`,
+      `        <li id="v${release.version}"><span class="ds-label"><time datetime="${release.date}">${day(release.date)}</time></span><h3>Version ${release.version}</h3>${release.groups
+        .map((group) => `<p>${group.name ? `<strong>${escape(group.name)}.</strong> ` : ""}${group.entries.map(inline).join(" ")}</p>`)
+        .join("")}</li>`,
   ),
   "      </ol>",
 ].join("\n");

@@ -93,7 +93,7 @@ for (const [name, doc] of docs) {
   assert.ok(find(head, (el) => el.tag === "title").length === 1, `${name}: title`);
   assert.ok(has(body, "ds"), `${name}: body.ds`);
   assert.equal(body.attrs["data-layout"], "plain", `${name}: plain layout`);
-  assert.ok(!find(doc, (el) => el.attrs["data-layout"] && el.attrs["data-layout"] !== "plain").length, `${name}: only the plain layout`);
+  assert.ok(!find(doc, (el) => el.attrs["data-layout"] && el.attrs["data-layout"] !== "plain" && !(has(el, "ds-tile") && el.attrs["data-layout"] === "split")).length, `${name}: only the plain layout and split cards`);
   const [first, ...rest] = elements(body);
   assert.ok(first.tag === "header" && has(first, "ds-masthead"), `${name}: masthead first`);
   assert.ok(rest.at(-1).tag === "footer" && has(rest.at(-1), "ds-footer"), `${name}: footer last`);
@@ -132,13 +132,22 @@ for (const [name, doc] of docs) {
   assert.equal(text(footerLists[0]).trim(), "© 2026 Hugo Corta", `${name}: footer copyright`);
   assert.deepEqual(linkList(rest.at(-1)), ["GitHub https://github.com/hugocxl", "npm https://www.npmjs.com/~hugocxl"], `${name}: footer links`);
 
-  // Accent budget, one filled button, one column.
-  assert.ok(find(doc, (el) => has(el, "ds-accent")).length <= 2, `${name}: accent budget`);
-  assert.ok(find(doc, (el) => has(el, "ds-button")).length <= 1, `${name}: one filled button`);
+  // Accent budget and filled buttons. The home page is a card grid; docs and changelog are one
+  // prose column.
+  assert.ok(find(doc, (el) => has(el, "ds-accent")).length <= 1, `${name}: accent budget`);
+  assert.ok(find(doc, (el) => has(el, "ds-button")).length <= (name === "index.html" ? 2 : 1), `${name}: filled buttons`);
+  for (const row of find(doc, (el) => has(el, "ds-actions"))) {
+    assert.ok(elements(row).filter((el) => has(el, "ds-button")).length <= 1, `${name}: one filled button per row`);
+  }
   const main = rest[0];
-  const articles = find(main, (el) => el.tag === "article");
-  assert.equal(articles.length, 1, `${name}: one article`);
-  assert.ok(has(articles[0], "ds-column") && has(articles[0], "ds-opening"), `${name}: ds-column ds-opening`);
+  if (name === "index.html") {
+    assert.deepEqual(elements(main).map((el) => el.attrs.class), ["ds-bento"], `${name}: main holds the card grid`);
+    assert.ok(!find(main, (el) => el.tag === "article").length, `${name}: no column`);
+  } else {
+    const articles = find(main, (el) => el.tag === "article");
+    assert.equal(articles.length, 1, `${name}: one article`);
+    assert.ok(has(articles[0], "ds-column") && has(articles[0], "ds-opening"), `${name}: ds-column ds-opening`);
+  }
 
   // Artwork: Stroke icons and vectors only, never in the accent, never glyphs.
   for (const svg of find(body, (el) => el.tag === "svg")) {
@@ -155,7 +164,10 @@ for (const [name, doc] of docs) {
       assert.ok(elements(svg).some((el) => el.tag === "title" && text(el).trim()), `${name}: vector title`);
     }
   }
-  for (const img of find(body, (el) => el.tag === "img")) assert.ok(img.attrs.alt, `${name}: img alt`);
+  // The app icon beside its own name is decorative (alt=""); every other picture says what it shows.
+  for (const img of find(body, (el) => el.tag === "img")) {
+    assert.ok(img.attrs.src === "icon.png" ? img.attrs.alt === "" : img.attrs.alt, `${name}: img alt`);
+  }
   // The footer's copyright sign is a word, not an icon.
   const words = text(body).replace("© 2026 Hugo Corta", "");
   assert.doesNotMatch(words, /[←-⇿⌀-⏿■-◿☀-➿⬀-⯿]|\p{Extended_Pictographic}/u, `${name}: symbol or emoji used as an icon`);
@@ -172,18 +184,15 @@ for (const [name, doc] of docs) {
 
 // ─── Recipe order ───────────────────────────────────────────────────────
 const component = (el) =>
-  has(el, "ds-hero") ? "hero"
-  : has(el, "ds-title") ? "title"
+  has(el, "ds-title") ? "title"
   : has(el, "ds-meta") ? "meta"
   : has(el, "ds-section") ? "section"
   : el.tag === "figure" && has(el, "ds-wide") ? "figure-wide"
-  : has(el, "ds-grid") ? "figure-grid"
   : has(el, "ds-index") ? "index"
   : has(el, "ds-table-scroll") ? "table"
   : has(el, "ds-button") ? "button"
   : `?${el.tag}`;
 const recipes = {
-  "index.html": /^hero (figure-wide|figure-grid)( section| figure-wide| figure-grid)*$/,
   "docs.html": /^title( meta)? section( section| figure-wide)*$/,
   "changelog.html": /^title( section)? index$/,
 };
@@ -198,21 +207,45 @@ for (const [name, recipe] of Object.entries(recipes)) {
   for (const section of sections.slice(lead)) assert.equal(elements(section)[0]?.tag, "h2", `${name}: section heading`);
 }
 
-// Home: a hero with the eyebrow, one accent phrase in the headline, the download and the docs;
-// the version comes from the changelog.
+// Home: a card grid that opens with the hero card and closes with the download row. Text
+// sections on the canvas (each with a faint heading) sit between rows of cards, never two in a row.
 const home = docs.get("index.html");
-const [, latest] = readFileSync("../CHANGELOG.md", "utf8").match(/^## (\d+\.\d+\.\d+) /m);
-assert.match(text(find(home, (el) => el.attrs.id === "native")[0]), new RegExp(`Version ${latest.replaceAll(".", "\\.")}`));
-const hero = find(home, (el) => has(el, "ds-hero"))[0];
-assert.deepEqual(elements(hero).map((el) => el.tag), ["p", "h1", "p", "p"], "home: hero parts");
-assert.ok(has(elements(hero)[0], "ds-eyebrow") && has(elements(hero)[3], "ds-actions"), "home: hero eyebrow and actions");
+const bento = find(home, (el) => has(el, "ds-bento"))[0];
+const blocks = elements(bento);
+const kind = (el) => (has(el, "ds-tile") ? "tile" : has(el, "ds-section") ? "section" : has(el, "ds-cta") ? "cta" : `?${el.tag}`);
+const sequence = blocks.map(kind).join(" ");
+assert.match(sequence, /^tile( section| tile)* cta$/, `index.html card order: ${sequence}`);
+assert.doesNotMatch(sequence, /section section/, `index.html: cards between text sections: ${sequence}`);
+for (const section of blocks.filter((el) => has(el, "ds-section"))) assert.equal(elements(section)[0]?.tag, "h2", "home: section heading");
+const spans = new Set(["3", "4", "5", "6", "7", "8", "9", "12"]);
+for (const tile of blocks.filter((el) => has(el, "ds-tile"))) {
+  assert.ok(!tile.attrs["data-span"] || spans.has(tile.attrs["data-span"]), `home: tile span ${tile.attrs["data-span"]}`);
+  assert.ok(!tile.attrs["data-tone"] || ["ink", "glow", "ember", "aurora", "meadow", "peach"].includes(tile.attrs["data-tone"]), "home: tile tone");
+}
+assert.ok(blocks.filter((el) => ["aurora", "meadow", "peach"].includes(el.attrs["data-tone"])).length <= 2, "home: pastel tones are scarce");
+
+// The hero card: the app icon, a two-tone headline ending in the one accent phrase, a lead, the
+// download and the docs, and the version from the changelog.
+const [latest] = [...readFileSync("../CHANGELOG.md", "utf8").matchAll(/^## (\d+\.\d+\.\d+) /gm)].map((m) => m[1]);
+const version = new RegExp(`Version ${latest.replaceAll(".", "\\.")}`);
+const hero = blocks[0];
+assert.equal(hero.attrs["data-kind"], "hero", "home: hero card first");
+assert.deepEqual(elements(hero).map((el) => el.tag), ["img", "h1", "p", "p", "p"], "home: hero parts");
+const headline = elements(hero)[1];
+assert.ok(has(elements(headline).at(-1), "ds-muted"), "home: headline continues in muted");
 assert.equal(find(home, (el) => has(el, "ds-accent")).length, 1, "home: one accent phrase");
-assert.ok(has(elements(elements(hero)[1]).at(-1), "ds-accent"), "home: accent ends the headline");
+assert.ok(has(elements(elements(headline).at(-1)).at(-1), "ds-accent"), "home: accent ends the headline");
+assert.ok(has(elements(hero)[3], "ds-actions"), "home: hero actions");
 const [download, more] = elements(elements(hero)[3]);
 assert.ok(has(download, "ds-button") && download.attrs.href === "https://github.com/hugocxl/snapshot/releases", "home: download button");
 assert.ok(has(more, "ds-more") && more.attrs.href === "docs.html" && elements(more).at(-1)?.attrs["data-icon"] === "arrow-right" && more.children.at(-1).tag === "svg", "home: secondary button");
-const grid = find(home, (el) => has(el, "ds-grid"))[0];
-assert.equal(String(elements(grid).length), grid.attrs["data-columns"], "home: grid columns");
+assert.match(text(elements(hero)[4]), version, "home: hero version");
+assert.match(text(find(home, (el) => el.attrs.id === "native")[0]), version, "home: native version");
+for (const points of find(home, (el) => has(el, "ds-points") && el.attrs["data-columns"])) {
+  assert.equal(String(elements(points).length), points.attrs["data-columns"], "home: points columns");
+}
+const cta = blocks.at(-1);
+assert.ok(find(cta, (el) => has(el, "ds-button") && el.attrs.href === "https://github.com/hugocxl/snapshot/releases").length, "home: closing download");
 
 // Changelog: one row per version in CHANGELOG.md.
 const versions = [...readFileSync("../CHANGELOG.md", "utf8").matchAll(/^## (\d+\.\d+\.\d+) - (\d{4}-\d{2}-\d{2})$/gm)];
