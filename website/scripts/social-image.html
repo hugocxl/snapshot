@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- The picture link previews show (og.png, 1200 by 630). It uses the built design and icon, so
+     run npm run build:site first, then from website/:
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
+       --force-device-scale-factor=1 --window-size=1200,630 --screenshot=og.png scripts/social-image.html -->
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../_site/design/design.css">
+  <style>
+    html, body.ds { width: 1200px; height: 630px; min-height: 0; margin: 0; overflow: hidden }
+    body.ds { display: grid; align-content: center; justify-items: start; gap: 36px; box-sizing: border-box; padding: 0 96px }
+    body.ds img { width: 152px; height: 152px }
+    body.ds h1 { max-width: 16em; margin: 0; font-size: 60px; font-weight: 500; line-height: 1.1; letter-spacing: -.03em }
+    body.ds h1 span { color: var(--ds-muted) }
+    body.ds p { margin: 0; font-size: 22px }
+  </style>
+</head>
+<body class="ds">
+  <img src="../_site/icon.png" alt="">
+  <h1>Snapshot. <span>Capture your screen with both Command keys and paste it into your tools.</span></h1>
+  <p class="ds-label">A native screenshot utility for Mac · snapshot.hugocxl.com</p>
+</body>
+</html>

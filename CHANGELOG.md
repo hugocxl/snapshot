@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.0 - 2026-12-10
+
+### Added
+
+- The website is ready for search engines and AI assistants, with link previews, a sitemap and llms.txt.
+
 ## 1.15.0 - 2026-12-10
 
 ### Changed

@@ -6,39 +6,15 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 import { design, designFiles, icon, vector } from "./site-artwork.mjs";
+import { all, elements, parse, text } from "./site-html.mjs";
 
 const site = "_site";
-const pages = ["index.html", "docs.html", "changelog.html"];
+const origin = "https://snapshot.hugocxl.com";
+// The pages search engines index, and the 404 page GitHub Pages serves for everything else.
+const indexed = ["index.html", "docs.html", "changelog.html"];
+const pages = [...indexed, "404.html"];
 
-// ─── A minimal HTML tree ────────────────────────────────────────────────
-const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
-function parse(html) {
-  const root = { tag: "#root", attrs: {}, children: [], parent: null };
-  let node = root;
-  const re = /<!--[\s\S]*?-->|<!doctype[^>]*>|<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>|<(\/?)([a-zA-Z][\w-]*)((?:\s+[^\s=>/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>|([^<]+)/gi;
-  const attributes = (text = "") =>
-    Object.fromEntries([...text.matchAll(/([^\s=>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)].map((m) => [m[1].toLowerCase(), m[2] ?? m[3] ?? m[4] ?? ""]));
-  for (const m of html.matchAll(re)) {
-    if (m[1]) node.children.push({ tag: m[1].toLowerCase(), attrs: attributes(m[2]), children: [{ text: m[3] }], parent: node });
-    else if (m[5] && m[4]) {
-      const tag = m[5].toLowerCase();
-      let open = node;
-      while (open && open.tag !== tag) open = open.parent;
-      assert.ok(open, `unexpected </${tag}>`);
-      node = open.parent;
-    } else if (m[5]) {
-      const element = { tag: m[5].toLowerCase(), attrs: attributes(m[6]), children: [], parent: node };
-      node.children.push(element);
-      if (!m[7] && !VOID.has(element.tag)) node = element;
-    } else if (m[8]) node.children.push({ text: m[8] });
-  }
-  assert.equal(node, root, "unclosed elements");
-  return root;
-}
-const elements = (node) => (node.children ?? []).filter((child) => child.tag);
-const all = (node) => elements(node).flatMap((child) => [child, ...all(child)]);
 const has = (element, name) => (element.attrs?.class ?? "").split(/\s+/).includes(name);
-const text = (node) => (node.text !== undefined ? node.text : (node.children ?? []).map(text).join(""));
 const find = (node, test) => all(node).filter(test);
 
 // _site/design holds @hugocxl/design's stylesheet and scripts verbatim, and nothing else:
@@ -81,6 +57,9 @@ for (const [name, doc] of docs) {
     const path = (el.attrs.src || el.attrs.href).split(/[?#]/)[0];
     if (local(path)) assert.ok(existsSync(`${site}/${path}`), `${name}: missing asset ${path}`);
   }
+  // Headings never skip a level on the way down: an h3 needs an h2 before it.
+  const levels = find(doc, (el) => /^h[1-6]$/.test(el.tag)).map((el) => Number(el.tag[1]));
+  levels.forEach((level, i) => assert.ok(level <= (levels[i - 1] ?? 0) + 1, `${name}: heading order h${levels[i - 1]} to h${level}`));
   const allIds = all(doc).map((el) => el.attrs.id).filter(Boolean);
   assert.equal(new Set(allIds).size, allIds.length, `${name}: duplicate id`);
 
@@ -118,7 +97,7 @@ for (const [name, doc] of docs) {
     assert.ok(glyph?.tag === "svg" && has(glyph, "ds-icon") && item.children[0] === glyph, `${name}: nav item ${text(item)} starts with an icon`);
   }
   const current = find(first, (el) => el.attrs["aria-current"] === "page").map((el) => el.attrs.href);
-  assert.deepEqual(current, name === "index.html" ? [] : [name], `${name}: current nav item`);
+  assert.deepEqual(current, ["docs.html", "changelog.html"].includes(name) ? [name] : [], `${name}: current nav item`);
   assert.ok(!find(doc, (el) => "data-ds-sound" in el.attrs || (el.tag === "script" && /sounds\.js/.test(el.attrs.src ?? ""))).length, `${name}: no sounds`);
   const theme = elements(first).at(-1);
   assert.ok(theme.tag === "button" && has(theme, "ds-theme") && "data-ds-theme" in theme.attrs && theme.attrs["aria-label"], `${name}: theme button`);
@@ -247,13 +226,61 @@ for (const points of find(home, (el) => has(el, "ds-points") && el.attrs["data-c
 const cta = blocks.at(-1);
 assert.ok(find(cta, (el) => has(el, "ds-button") && el.attrs.href === "https://github.com/hugocxl/snapshot/releases").length, "home: closing download");
 
+// ─── Search engines and assistants ──────────────────────────────────────
+const metas = (doc, key) => Object.fromEntries(find(doc, (el) => el.tag === "meta" && el.attrs[key]).map((el) => [el.attrs[key], el.attrs.content]));
+const file = (path) => readFileSync(`${site}/${path}`, "utf8");
+const titles = new Set();
+const descriptions = new Set();
+for (const name of indexed) {
+  const doc = docs.get(name);
+  const url = `${origin}/${name === "index.html" ? "" : name}`;
+  const named = metas(doc, "name");
+  const og = metas(doc, "property");
+  const title = text(find(doc, (el) => el.tag === "title")[0]);
+  assert.ok(title.length >= 30 && title.length <= 60, `${name}: title length ${title.length}`);
+  assert.ok(named.description.length >= 110 && named.description.length <= 160, `${name}: description length ${named.description.length}`);
+  titles.add(title);
+  descriptions.add(named.description);
+  assert.equal(find(doc, (el) => el.tag === "h1").length, 1, `${name}: one h1`);
+  assert.ok(!named.robots, `${name}: indexable`);
+  assert.deepEqual(find(doc, (el) => el.tag === "link" && el.attrs.rel === "canonical").map((el) => el.attrs.href), [url], `${name}: canonical`);
+  assert.ok(existsSync(`${site}/${name}.md`) && find(doc, (el) => el.tag === "link" && el.attrs.type === "text/markdown" && el.attrs.href === `${name}.md`).length, `${name}: Markdown copy`);
+  for (const key of ["og:type", "og:site_name", "og:locale", "og:title", "og:description", "og:image:alt"]) assert.ok(og[key], `${name}: ${key}`);
+  assert.equal(og["og:url"], url, `${name}: og:url`);
+  assert.equal(og["og:image"], `${origin}/og.png`, `${name}: og:image`);
+  assert.equal(named["twitter:card"], "summary_large_image", `${name}: twitter:card`);
+  assert.equal(named["twitter:image"], og["og:image"], `${name}: twitter:image`);
+  const [jsonld, ...more] = find(doc, (el) => el.tag === "script" && el.attrs.type === "application/ld+json");
+  assert.ok(jsonld && !more.length, `${name}: one JSON-LD block`);
+  const graph = JSON.parse(text(jsonld))["@graph"];
+  assert.ok(graph.length && graph.every((node) => node["@type"]), `${name}: JSON-LD types`);
+  if (name === "index.html") assert.equal(graph.find((node) => node["@type"] === "SoftwareApplication").softwareVersion, latest, "home: JSON-LD version");
+  else assert.equal(graph.find((node) => node["@type"] === "BreadcrumbList").itemListElement.at(-1).item, url, `${name}: breadcrumb`);
+  assert.ok(file("sitemap.xml").includes(`<loc>${url}</loc>`), `sitemap: ${url}`);
+}
+assert.equal(titles.size, indexed.length, "titles are unique");
+assert.equal(descriptions.size, indexed.length, "descriptions are unique");
+// The social image is a PNG of 1200 by 630: width and height sit at bytes 16 and 20.
+const picture = readFileSync(`${site}/og.png`);
+assert.deepEqual([picture.readUInt32BE(16), picture.readUInt32BE(20)], [1200, 630], "og.png size");
+const missing = docs.get("404.html");
+assert.equal(metas(missing, "name").robots, "noindex", "404: noindex");
+assert.equal(find(missing, (el) => el.tag === "base")[0]?.attrs.href, "/", "404: links resolve from the root");
+assert.ok(!find(missing, (el) => el.tag === "link" && el.attrs.rel === "canonical").length, "404: no canonical");
+assert.ok(file("robots.txt").includes(`Sitemap: ${origin}/sitemap.xml`) && !/^Disallow: \S/m.test(file("robots.txt")), "robots.txt: sitemap, nothing disallowed");
+JSON.parse(file("site.webmanifest"));
+assert.match(file("llms.txt"), /^# Snapshot\n\n> .+\n/, "llms.txt: name and summary");
+for (const [, path] of [file("llms.txt"), file("llms-full.txt")].join("\n").matchAll(new RegExp(`\\]\\(${origin}/([^)#]*)`, "g"))) {
+  assert.ok(existsSync(`${site}/${path || "index.html"}`), `llms: missing ${path}`);
+}
+
 // Changelog: one row per version in CHANGELOG.md.
 const versions = [...readFileSync("../CHANGELOG.md", "utf8").matchAll(/^## (\d+\.\d+\.\d+) - (\d{4}-\d{2}-\d{2})$/gm)];
 const rows = elements(find(docs.get("changelog.html"), (el) => has(el, "ds-index"))[0]);
 assert.equal(rows.length, versions.length, "changelog: one row per version");
 rows.forEach((row, i) => {
   assert.equal(find(row, (el) => el.tag === "time")[0].attrs.datetime, versions[i][2]);
-  assert.equal(text(find(row, (el) => el.tag === "h3")[0]), `Version ${versions[i][1]}`);
+  assert.equal(text(find(row, (el) => el.tag === "h2")[0]), `Version ${versions[i][1]}`);
 });
 
 console.log(`Site verified: ${pages.length} pages, ${links} local links, ${rows.length} changelog versions.`);
