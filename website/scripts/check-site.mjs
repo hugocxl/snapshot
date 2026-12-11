@@ -203,6 +203,31 @@ for (const tile of blocks.filter((el) => has(el, "ds-tile"))) {
 }
 assert.ok(blocks.filter((el) => ["aurora", "meadow", "peach"].includes(el.attrs["data-tone"])).length <= 2, "home: pastel tones are scarce");
 
+// Pictures are scarce: the screen beside the hero, and after that a picture only beside the words
+// it illustrates, never two side by side. Each has a file per theme, shown by data-theme-only,
+// and only the hero's light one loads with the page.
+const tiles = blocks.filter((el) => has(el, "ds-tile"));
+const pictureTiles = tiles.filter((el) => elements(el).length === 1 && elements(el)[0].tag === "figure");
+assert.ok(pictureTiles.length >= 1 && pictureTiles.length <= 3 && pictureTiles.length < tiles.length - pictureTiles.length, "home: pictures are scarce");
+assert.equal(pictureTiles[0], blocks[1], "home: the screen follows the hero");
+for (const tile of pictureTiles) {
+  const at = blocks.indexOf(tile);
+  const neighbours = [blocks[at - 1], blocks[at + 1]].filter(Boolean);
+  assert.ok(neighbours.some((el) => has(el, "ds-tile") && !pictureTiles.includes(el)), "home: picture beside its words");
+  assert.ok(!neighbours.some((el) => pictureTiles.includes(el)), "home: no two pictures side by side");
+  const [light, dark, ...extra] = elements(elements(tile)[0]);
+  assert.ok(light?.tag === "img" && dark?.tag === "img" && !extra.length, "home: a picture is two images");
+  assert.deepEqual([light.attrs["data-theme-only"], dark.attrs["data-theme-only"]], ["light", "dark"], "home: picture per theme");
+  assert.equal(light.attrs.alt, dark.attrs.alt, "home: one description per picture");
+  assert.equal(dark.attrs.loading, "lazy", "home: the dark picture waits");
+  assert.ok(light.attrs.loading === "lazy" || tile === pictureTiles[0], "home: pictures under the hero load lazily");
+  for (const img of [light, dark]) {
+    assert.ok(img.attrs.width && img.attrs.height && img.attrs.sizes, "home: picture size");
+    for (const candidate of img.attrs.srcset.split(", ")) assert.ok(existsSync(`${site}/${candidate.split(" ")[0]}`), `home: missing ${candidate}`);
+  }
+}
+assert.ok(!find(home, (el) => has(el, "ds-vector")).length, "home: no line illustrations standing in for the app");
+
 // The hero card: the app icon, a two-tone headline ending in the one accent phrase, a lead, the
 // download and the docs, and the version from the changelog.
 const [latest] = [...readFileSync("../CHANGELOG.md", "utf8").matchAll(/^## (\d+\.\d+\.\d+) /gm)].map((m) => m[1]);

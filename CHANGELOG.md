@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.1 - 2026-12-11
+
+### Changed
+
+- The website shows Snapshot at work, with a real capture, its menu and the setup window.
+
 ## 1.16.0 - 2026-12-10
 
 ### Added

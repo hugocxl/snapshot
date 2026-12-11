@@ -25,6 +25,7 @@ A change is finished only when `scripts/validate.sh` passes. If a task opened a 
 - **Standalone tests:** `Tests/` contains standalone `@main` Swift programs compiled by `scripts/test.sh` (no XCTest target). Automated checks cannot prove TCC-dependent flows; trust manual results confirmed by the maintainer. Debug builds accept `--smoke-test` and `--setup-preview`.
 - **Bundled artwork provenance:** keep `Snapshot/IconCredits.txt` and WhiteSur license/source files in app resources.
 - **Worktrees:** linked worktrees build with `com.hugocxl.snapshot-dev.<hash>`, a distinct display name, and partitioned DerivedData via `scripts/worktree.sh`. Never use `pkill`/`killall` or bare `git stash`.
+- **Website pictures:** `website/assets/pictures/` is committed. `website/scripts/pictures.sh <hugocxl.com checkout> [library]` renders it again from the screenshot library with hugocxl.com's composer; every picture shows the real app, never drawn UI.
 - **No root Node tooling:** the website and its `@hugocxl/*` devDependencies live exclusively inside `website/`.
 
 ## Commits & Releases

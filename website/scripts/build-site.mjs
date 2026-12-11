@@ -88,6 +88,7 @@ const graphs = {
       description,
       url: `${origin}/`,
       image: `${origin}/icon.png`,
+      screenshot: `${origin}/assets/pictures/hero-light-2600.webp`,
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "macOS 14 or later",
       processorRequirements: "Apple silicon or Intel",
@@ -145,6 +146,19 @@ function meta(page) {
   ].join("\n");
 }
 
+// ─── Pictures ───────────────────────────────────────────────────────────
+// {{picture NAME WxH widths="…" sizes="…" alt="…" [eager]}}: a figure with the picture's light
+// and dark files from assets/pictures/ (scripts/pictures.sh), each shown in its own theme by
+// @hugocxl/design's data-theme-only. Only an eager picture's light file loads with the page.
+const picture = (_, name, width, height, widths, sizes, alt, eager) => {
+  const img = (theme) => {
+    const files = widths.split(" ").map((w) => `assets/pictures/${name}-${theme}-${w}.webp ${w}w`);
+    const loading = eager && theme === "light" ? 'fetchpriority="high"' : 'loading="lazy"';
+    return `<img data-theme-only="${theme}" src="${files.at(-1).split(" ")[0]}" srcset="${files.join(", ")}" sizes="${sizes}" width="${width}" height="${height}" alt="${escape(alt)}" ${loading}>`;
+  };
+  return `<figure>${img("light")}${img("dark")}</figure>`;
+};
+
 // ─── Templates ──────────────────────────────────────────────────────────
 const partial = (name) => read(`partials/${name}.html`).replace(/\n$/, "");
 function render(template, values, page) {
@@ -152,6 +166,7 @@ function render(template, values, page) {
     .replace(/\{\{head [^}]*\}\}/, () => partial("head").replace(/\{\{(\w+)\}\}/g, (_, key) => (key === "meta" ? meta(page) : (headOf(page)[key] ?? ""))))
     .replace("{{masthead}}", partial("masthead").replace(`<a href="${page}">`, `<a href="${page}" aria-current="page">`))
     .replace("{{footer}}", partial("footer"))
+    .replace(/\{\{picture ([\w-]+) (\d+)x(\d+) widths="([^"]*)" sizes="([^"]*)" alt="([^"]*)"( eager)?\}\}/g, picture)
     .replace(/\{\{icon ([\w-]+)\}\}/g, (_, name) => icons.get(name))
     .replace(/\{\{vector ([\w-]+)\}\}/g, (_, name) => vectors.get(name))
     .replace(/\{\{([\w-]+)\}\}/g, (match, key) => (key in values ? values[key] : match));
@@ -166,6 +181,7 @@ mkdirSync(`${out}/design`);
 for (const file of designFiles) cpSync(join(design, file), `${out}/design/${file}`);
 cpSync("../media/icon.png", `${out}/icon.png`);
 
+cpSync("assets", `${out}/assets`, { recursive: true });
 cpSync("og.png", `${out}/og.png`);
 writeFileSync(
   `${out}/site.webmanifest`,
